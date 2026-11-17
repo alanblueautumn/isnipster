@@ -117,6 +117,7 @@ struct SettingsView: View {
     @State var launchAtLoginErrorMessage: String?
     @State var screenshotToolShortcuts = ScreenshotToolShortcutStore.load()
     @State var screenshotToolShortcutMessage: String?
+    @State var isDirectPasteAuthorized = AppPermission.directPaste.isGranted
 
     // @AppStorage 将偏好属性连接到 UserDefaults，并让 View 响应变化；等号后的值是未保存时的默认值。
     @AppStorage(AppPreferences.Clipboard.recordsClipboardHistory.name) var recordsClipboardHistory = AppPreferences.Clipboard.recordsClipboardHistory.defaultValue
@@ -179,11 +180,13 @@ struct SettingsView: View {
         // 视图进入显示层级时执行，可重复触发；需要一次性语义的业务逻辑仍应由状态或服务保证。
         .onAppear {
             refreshLaunchAtLoginStatus()
+            isDirectPasteAuthorized = AppPermission.directPaste.isGranted
             SettingsWindowPresentation.bringToFront()
         }
         // 订阅 Combine publisher 的事件，像订阅 RxJS 流；回调里更新状态后再由 SwiftUI 刷新界面。
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshLaunchAtLoginStatus()
+            isDirectPasteAuthorized = AppPermission.directPaste.isGranted
         }
         // onChange 类似 Vue watch：状态变化后执行副作用；仅监听值变化，不代表每次 body 求值都会调用。
         .onChange(of: searchText) {

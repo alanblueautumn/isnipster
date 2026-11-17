@@ -164,10 +164,10 @@ private struct DirectPastePermissionView: View {
 
             VStack(spacing: 10) {
                 Button(AppText.text("启用无障碍访问"), action: onEnableAccess)
-                    .buttonStyle(DirectPastePermissionButtonStyle(isPrimary: true))
+                    .buttonStyle(PermissionPromptButtonStyle(isPrimary: true))
                     .keyboardShortcut(.defaultAction)
                 Button(AppText.text("复制到剪切板"), action: onCopyOnly)
-                    .buttonStyle(DirectPastePermissionButtonStyle(isPrimary: false))
+                    .buttonStyle(PermissionPromptButtonStyle(isPrimary: false))
                     .keyboardShortcut(.cancelAction)
             }
 
@@ -185,19 +185,3 @@ private struct DirectPastePermissionView: View {
     }
 }
 
-// 非激活面板保留明确的主次按钮样式，不依赖应用是否拥有主窗口。
-private struct DirectPastePermissionButtonStyle: ButtonStyle {
-    let isPrimary: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: isPrimary ? .semibold : .regular))
-            .foregroundStyle(isPrimary ? Color.white : Color.primary)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .background(
-                isPrimary ? Color.blue : Color(nsColor: .controlColor),
-                in: RoundedRectangle(cornerRadius: 8)
-            )
-            .opacity(configuration.isPressed ? 0.75 : 1)
-    }
-}

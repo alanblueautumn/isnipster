@@ -1,9 +1,8 @@
 // 阅读路线
-// 统一屏幕捕获与自动粘贴的权限查询、请求、设置跳转；调用方决定何时展示提示。
+// 统一屏幕捕获与自动粘贴的权限查询、请求；设置入口由系统授权询问窗口提供。
 // TCC 授权由系统和用户控制，沙盒 entitlement 是签名能力，两者不能互相替代。
 // 官方参考（系统事件与屏幕访问）：https://developer.apple.com/documentation/coregraphics
 
-import AppKit
 import ApplicationServices
 import CoreGraphics
 import Foundation
@@ -20,8 +19,8 @@ public enum AppPermission: Sendable, Hashable {
             // CoreGraphics 的预检不会弹窗，适合刷新 UI 状态；调用时仍可能因系统策略失败。
             CGPreflightScreenCaptureAccess()
         case .directPaste:
-            // 模拟 Cmd-V 既需要发送键盘事件的授权，也可能受“辅助功能”信任状态限制。
-            CGPreflightPostEventAccess() || AXIsProcessTrusted()
+            // 与系统“辅助功能”中的应用开关保持一致，不能用其他事件权限代替用户授权。
+            AXIsProcessTrusted()
         }
     }
 
@@ -44,34 +43,12 @@ public enum AppPermission: Sendable, Hashable {
             // CGRequestScreenCaptureAccess 是触发系统录屏授权流程的 CoreGraphics API；它不提供 await 回调。
             return CGRequestScreenCaptureAccess()
         case .directPaste:
-            // 显式请求辅助功能信任，让系统识别当前应用并提供授权入口。
-            // 请求异步显示提示，不代表用户已经同意；仍以系统实时状态为准。
-            Self.requestAccessibilityTrust()
-            return isGranted
+            // 只请求系统询问窗口，由用户在系统窗口中选择打开设置并手动开启开关。
+            // 返回值表示当前信任状态；系统提示异步显示，不能据此直接跳转设置。
+            // 键值对应 kAXTrustedCheckOptionPrompt，避免 Swift 6 读取 C 的可变全局变量。
+            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+            return AXIsProcessTrustedWithOptions(options)
         }
-    }
-
-    @MainActor
-    public func openSystemSettings() {
-        if self == .directPaste {
-            // 打开设置深链本身不会登记应用。用户主动进入授权页时，先向系统发起信任请求。
-            Self.requestAccessibilityTrust()
-        }
-        // x-apple.systempreferences 是 Apple 定义的深链，不是网页 URL；NSWorkspace 交给系统打开对应设置页。
-        let pane = self == .screenCapture ? "Privacy_ScreenCapture" : "Privacy_Accessibility"
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") else {
-            return
-        }
-        // 交给 macOS 选择 URL 对应的处理程序；可以打开网页或系统设置深链，不是应用内 HTTP 请求。
-        NSWorkspace.shared.open(url)
-    }
-
-    @MainActor
-    private static func requestAccessibilityTrust() {
-        guard !AXIsProcessTrusted() else { return }
-        // 使用 kAXTrustedCheckOptionPrompt 对应的键值，避免 Swift 6 并发检查读取 C 的可变全局变量。
-        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
     }
 }
 

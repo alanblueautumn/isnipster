@@ -32,7 +32,7 @@ private final class PermissionListState {
 
 @MainActor
 final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
-    private static let windowContentSize = NSSize(width: 620, height: 430)
+    private static let windowContentSize = NSSize(width: 480, height: 420)
     private let onDismiss: () -> Void
     private let permissionState: PermissionListState
     private var isPresenting = false
@@ -58,6 +58,8 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
 
         // contentViewController 是 AppKit 窗口内容的标准所有者。保留 controller 后，SwiftUI View 的状态和生命周期随窗口走。
         window.contentViewController = hostingController
+        // 与辅助功能授权提示一致：固定宽度，按内容计算窗口高度。
+        window.setContentSize(hostingController.view.fittingSize)
         window.title = AppText.text("iSnipster 权限设置")
         // 下面这些都是窗口“外壳”属性；SwiftUI 的 VStack/HStack 无法设置标题栏、层级或 Space 行为。
         window.titleVisibility = .hidden
@@ -232,17 +234,10 @@ private struct OnboardingView: View {
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.green)
                 } else {
-                    if permission == .directPaste {
-                        Button(AppText.text(.openSystemSettings)) {
-                            isAwaitingAuthorization = true
-                            permission.openSystemSettings()
-                        }
-                        .buttonStyle(.link)
-                    }
                     Button(AppText.text("授权")) {
                         requestAccess()
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PermissionPromptButtonStyle(isPrimary: true))
                 }
             }
             .padding(18)
@@ -262,13 +257,13 @@ private struct OnboardingView: View {
                     onComplete()
                 }
                 .keyboardShortcut(.cancelAction)
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                .buttonStyle(PermissionPromptButtonStyle(isPrimary: false))
             }
             .padding(.horizontal, 30)
             .frame(height: 76)
         }
-        .frame(width: 620, height: 430)
+        .frame(width: 480)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.ultraThinMaterial)
         // onAppear 是 View 首次进入界面树时的生命周期钩子，接近 Vue onMounted；刷新的是系统 TCC 的实时状态。
         .onAppear {
