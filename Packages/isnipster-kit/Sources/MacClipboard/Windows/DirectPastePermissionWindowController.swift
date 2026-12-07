@@ -156,14 +156,14 @@ private struct DirectPastePermissionView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(AppText.text("现在不方便手动粘贴？启用无障碍访问后，iSnipster 可将所选内容直接粘贴到目标应用；也可以仅复制到剪切板。"))
+            Text(AppText.text("现在不方便手动粘贴？允许设备控制与数据访问后，iSnipster 可将所选内容直接粘贴到目标应用；也可以仅复制到剪切板。"))
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 10) {
-                Button(AppText.text("启用无障碍访问"), action: onEnableAccess)
+                Button(AppText.text("设备控制与数据访问"), action: onEnableAccess)
                     .buttonStyle(PermissionPromptButtonStyle(isPrimary: true))
                     .keyboardShortcut(.defaultAction)
                 Button(AppText.text("复制到剪切板"), action: onCopyOnly)

@@ -2,6 +2,7 @@ import AppKit
 import ClipboardFeature
 import MacPreferences
 import MacShared
+import OSLog
 import iSnipsterCore
 
 enum ClipboardPastePermissionResponse { case enableAccess, copyOnly, dismiss }
@@ -18,6 +19,8 @@ protocol ClipboardPastePresentation: AnyObject {
 /// 一次粘贴的内容、目标和任务归属。动画与授权窗口仅通过回调参与，不拥有业务 Task。
 @MainActor
 final class ClipboardPasteCoordinator {
+    private static let logger = Logger(subsystem: "com.isnipster", category: "clipboard.paste")
+
     private struct Request {
         let id: UUID
         let target: ClipboardFocusTarget
@@ -61,6 +64,10 @@ final class ClipboardPasteCoordinator {
             return
         }
         let id = UUID()
+        let action = target == nil ? "copy" : "paste"
+        let targetBundleID = target?.application?.bundleIdentifier ?? "none"
+        let hasLocalWindow = target?.window != nil
+        Self.logger.info("action=\(action, privacy: .public) id=\(id.uuidString, privacy: .public) target=\(targetBundleID, privacy: .public) localWindow=\(hasLocalWindow)")
         request = Request(id: id, target: target ?? ClipboardFocusTarget(application: nil), changeCount: nil)
         task = Task { [weak self] in
             guard let self else { return }
@@ -95,8 +102,9 @@ final class ClipboardPasteCoordinator {
 
     private func continuePaste(_ id: UUID) {
         guard isCurrent(id), let target = request?.target else { finish(id); return }
-        if let application = target.application, !application.isTerminated,
-           !AppPermission.directPaste.isGranted {
+        // 跨应用粘贴需要先处理授权，目标应用尚未识别到也不能静默跳过。
+        // 本应用窗口内的粘贴由响应者处理，不需要辅助功能授权。
+        if target.window == nil, !AppPermission.directPaste.isGranted {
             requestPermission(id)
             return
         }
@@ -105,15 +113,13 @@ final class ClipboardPasteCoordinator {
             if target.window != nil {
                 target.pasteLocally()
                 finish(id)
-            } else if let application = target.application {
-                sendPaste(to: application, id: id)
             } else {
-                finish(id)
+                sendPaste(to: target.application, id: id)
             }
         }
     }
 
-    private func sendPaste(to application: NSRunningApplication, id: UUID) {
+    private func sendPaste(to application: NSRunningApplication?, id: UUID) {
         task = Task { [weak self] in
             guard let self else { return }
             do {
@@ -136,24 +142,31 @@ final class ClipboardPasteCoordinator {
     private func requestPermission(_ id: UUID) {
         guard isCurrent(id), let target = request?.target else { finish(id); return }
         if AppPreferences.Clipboard.suppressesDirectPastePermissionPrompt.read() {
+            Self.logger.info("action=permissionPromptSuppressed id=\(id.uuidString, privacy: .public)")
             dismissAndRestore(target, id: id)
             return
         }
+        Self.logger.info("action=showPermissionPrompt id=\(id.uuidString, privacy: .public)")
         presentation?.showPastePermission(destinationName: target.application?.localizedName) { [weak self] response in
-            guard let self, isCurrent(id) else {
+            guard let self, request?.id == id else {
                 self?.finish(id)
                 self?.presentation?.resumeAfterPastePrompt()
                 return
             }
             switch response {
             case .enableAccess:
-                presentation?.dismissForPaste { [weak self] in
-                    guard let self, isCurrent(id) else { self?.finish(id); return }
-                    finish(id)
-                    // 用户授权后重新选择记录，旧请求不会自动补发。
-                    AppPermission.directPaste.requestAccess()
-                }
+                Self.logger.info("action=requestSystemPermission id=\(id.uuidString, privacy: .public)")
+                // 授权是用户的独立意图，不依赖剪贴板内容和收起动画是否仍然有效。
+                // dismissPanel 在重复关闭或动画被中断时可能不调用 completion。
+                finish(id)
+                presentation?.dismissForPaste(completion: {})
+                AppPermission.directPaste.requestAccess()
             case .copyOnly:
+                guard isCurrent(id) else {
+                    finish(id)
+                    presentation?.resumeAfterPastePrompt()
+                    return
+                }
                 dismissAndRestore(target, id: id)
             case .dismiss:
                 finish(id)

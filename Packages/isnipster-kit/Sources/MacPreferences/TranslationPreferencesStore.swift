@@ -8,16 +8,19 @@ public struct TranslationPreferencesSnapshot: Sendable {
     public let textTargetLanguage: String
     public let screenshotLanguages: TranslationLanguagePair
     public let screenshotTimeoutSeconds: Int
+    public let recognitionMaximumDimension: Int
     public let providerOrder: [TextTranslationProvider]
     public let enabledProviders: Set<TextTranslationProvider>
 
     public init(textSourceLanguage: String, textTargetLanguage: String,
                 screenshotLanguages: TranslationLanguagePair, screenshotTimeoutSeconds: Int,
+                recognitionMaximumDimension: Int,
                 providerOrder: [TextTranslationProvider], enabledProviders: Set<TextTranslationProvider>) {
         self.textSourceLanguage = textSourceLanguage
         self.textTargetLanguage = textTargetLanguage
         self.screenshotLanguages = screenshotLanguages
         self.screenshotTimeoutSeconds = screenshotTimeoutSeconds
+        self.recognitionMaximumDimension = recognitionMaximumDimension
         self.providerOrder = providerOrder
         self.enabledProviders = enabledProviders
     }
@@ -64,6 +67,8 @@ public final class UserDefaultsTranslationPreferencesStore: TranslationPreferenc
             screenshotLanguages: preferences.screenshotLanguages(defaults: defaults),
             screenshotTimeoutSeconds: min(max(preferences.screenshotTimeoutSeconds.read(from: defaults),
                                              range.lowerBound), range.upperBound),
+            recognitionMaximumDimension: [0, 2560, 3840].contains(preferences.recognitionMaximumDimension.read(from: defaults))
+                ? preferences.recognitionMaximumDimension.read(from: defaults) : 2560,
             providerOrder: order + TextTranslationProvider.allCases.filter { !order.contains($0) },
             enabledProviders: enabled
         )

@@ -32,19 +32,13 @@ public final class ImageTranslationPipeline {
 
     public func translate(
         image: RasterImage,
-        recognitionImage: RasterImage? = nil,
-        recognitionLanguages: [String] = ["zh-Hans", "en-US"],
+        recognitionOptions: TextRecognitionOptions,
         sourceLanguage: String? = nil,
         targetLanguage: String,
         fallback: ScreenshotTranslationFallback
     ) async throws -> ImageTranslationResult {
         // 整条流程虽然从 MainActor 发起，但 await actor 实现时不会占用 UI 线程。
-        let recognized = try await recognizer.recognize(
-            // recognitionImage 可以是同比例缩小图；OCR 返回归一化坐标，最终渲染仍
-            // 使用上面的 full-resolution image，不会降低截图输出清晰度。
-            image: recognitionImage ?? image,
-            languages: recognitionLanguages
-        )
+        let recognized = try await recognizer.recognize(image: image, options: recognitionOptions)
 
         guard !recognized.isEmpty else {
             throw AppFailure.invalidData("所选区域没有识别到可翻译文字")
@@ -93,7 +87,11 @@ public final class ImageTranslationPipeline {
             )
         }
 
+        try ImageProcessingContext.checkCancellation()
+        await ImageProcessingContext.report(.renderingImage)
+        let measurement = ProcessingMeasurement("translation.render")
         let rendered = try await renderer.render(image: image, regions: regions)
+        measurement.finish(width: image.pixelWidth, height: image.pixelHeight, count: regions.count)
         return ImageTranslationResult(image: rendered, appliedFallback: appliedFallback)
     }
 }

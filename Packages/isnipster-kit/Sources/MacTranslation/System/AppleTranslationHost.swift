@@ -13,8 +13,9 @@ private struct AppleTranslationHost: ViewModifier {
     let client: AppleTranslationClient
 
     func body(content: Content) -> some View {
-        content.translationTask(client.configuration) { session in
-            await client.consume(using: session)
+        let requestID = client.configurationRequestID
+        return content.translationTask(client.configuration) { session in
+            await client.consume(using: session, requestID: requestID)
         }
     }
 }

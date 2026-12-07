@@ -48,14 +48,16 @@ public final class ImageEditorPresenter {
         clipboardWriter: any ClipboardWriting,
         overlays: any ScreenshotOverlayProviding,
         preferencesStore: any EditorPreferencesStoring,
-        translationTimeout: @escaping @MainActor () -> Int
+        translationTimeout: @escaping @MainActor () -> Int,
+        recognitionMaximumDimension: @escaping @MainActor () -> Int
     ) {
         self.translationTimeout = translationTimeout
         self.exportService = EditorExportService(renderer: renderer, clipboardWriter: clipboardWriter)
         self.translationClient = translationClient
         commands = ImageEditorCommands(
             renderer: renderer, recognizer: recognizer,
-            translationPipeline: translationPipeline
+            translationPipeline: translationPipeline,
+            recognitionMaximumDimension: recognitionMaximumDimension
         )
         self.clipboardWriter = clipboardWriter
         self.overlays = overlays
@@ -130,6 +132,8 @@ public final class ImageEditorPresenter {
             guard let self else { return }
             // 从字典移除是这个会话的生命周期终点，随后位图和 SwiftUI View 可释放。
             self.editors[id] = nil
+            self.commands.endSession(id)
+            self.translationClient.clearCache()
             // 无编辑会话后通知应用层收尾；贴图窗口有独立生命周期，不阻止下一次截图。
             if self.editors.isEmpty {
                 self.onSessionEnd?()

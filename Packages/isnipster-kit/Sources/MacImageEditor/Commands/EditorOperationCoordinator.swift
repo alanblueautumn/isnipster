@@ -84,6 +84,7 @@ final class EditorOperationCoordinator {
         if case .processing(_, .translation) = session.operationState { wasTranslation = true }
         else { wasTranslation = false }
         session.operationState = .closed
+        session.processingProgress = nil
         task?.cancel()
         timeoutTask?.cancel()
         task = nil
@@ -99,11 +100,18 @@ final class EditorOperationCoordinator {
     ) {
         guard requestID == nil, !isClosed else { return }
         let id = UUID()
+        let deadline = timeout.map { ContinuousClock.now.advanced(by: .seconds($0)) }
+        let context = ImageProcessingContext(requestID: id, sessionID: session.document.id,
+            deadline: deadline) { [weak self] progress in
+                guard let self, !isClosed, requestID == id else { return }
+                session.processingProgress = progress
+            }
         session.operationState = makeState(id)
+        session.processingProgress = nil
         session.errorMessage = nil
-        if let timeout {
+        if let deadline {
             timeoutTask = Task { [weak self] in
-                do { try await Task.sleep(for: .seconds(timeout)) } catch { return }
+                do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
                 guard let self, !isClosed, requestID == id else { return }
                 task?.cancel()
                 if case .processing(_, .translation) = session.operationState { translationSession.cancelPendingTranslation() }
@@ -119,7 +127,12 @@ final class EditorOperationCoordinator {
             defer { finish(id) }
             do {
                 try Task.checkCancellation()
-                let result = try await operation()
+                let result = try await ImageProcessingContext.$current.withValue(context) {
+                    let measurement = ProcessingMeasurement("editor.total")
+                    defer { measurement.finish() }
+                    try ImageProcessingContext.checkCancellation()
+                    return try await operation()
+                }
                 try Task.checkCancellation()
                 guard !isClosed, requestID == id else { return }
                 apply(result)
@@ -136,6 +149,7 @@ final class EditorOperationCoordinator {
     private func finish(_ id: UUID) {
         guard requestID == id else { return }
         session.operationState = .idle
+        session.processingProgress = nil
         timeoutTask?.cancel()
         timeoutTask = nil
         task = nil

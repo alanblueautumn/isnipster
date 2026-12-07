@@ -15,7 +15,7 @@ let package = Package(
     name: "iSnipsterKit",
     defaultLocalization: "zh-Hans",
     // 最低系统版本约束库的部署范围；它不等于本机 SDK 版本，也不会自动授权屏幕录制等系统权限。
-    platforms: [.macOS(.v15)],
+    platforms: [.macOS("26.0")],
     // product 是对外导出的库；target 是参与编译的模块，可类比 Maven 发布产物与子模块的区别。
     products: [
         .library(name: "iSnipsterCore", targets: ["iSnipsterCore"]),

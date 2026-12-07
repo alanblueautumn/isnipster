@@ -54,6 +54,22 @@ extension SettingsView {
                         )
                         .frame(width: 180)
                     }
+                    SettingsRow(AppText.text("文字识别精度"),
+                                detail: AppText.text("用于 OCR、截图翻译和智能打码。小字密集时可选择原图精细；导出图片保持原始分辨率。")) {
+                        Picker(AppText.text("文字识别精度"), selection: $recognitionMaximumDimension) {
+                            Text(AppText.text("均衡")).tag(2560)
+                            Text(AppText.text("更精细")).tag(3840)
+                            Text(AppText.text("原图精细")).tag(0)
+                        }
+                        .labelsHidden()
+                        .frame(width: 180)
+                    }
+                    SettingsRow(AppText.text("准备翻译语言"),
+                                detail: AppText.text("提前准备所选语言，减少首次截图翻译的等待。")) {
+                        TranslationLanguagePreparationButton(sourceLanguage: model.screenshotTranslationSource,
+                            targetLanguage: model.screenshotTranslationTarget)
+                        .frame(width: 180)
+                    }
                 }
             }
 

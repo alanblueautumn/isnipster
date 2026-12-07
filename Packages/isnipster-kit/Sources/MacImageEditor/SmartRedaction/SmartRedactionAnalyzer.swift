@@ -34,10 +34,14 @@ actor SmartRedactionAnalyzer {
         self.recognizer = recognizer
     }
 
-    func analyze(_ image: RasterImage) async throws -> [SmartRedactionRegion] {
+    func analyze(_ image: RasterImage, maximumDimension: Int) async throws -> [SmartRedactionRegion] {
         try Task.checkCancellation()
-        let texts = try await recognizer.recognize(image: image, languages: ["zh-Hans", "en-US"])
+        let texts = try await recognizer.recognize(image: image,
+            options: TextRecognitionOptions(maximumDimension: maximumDimension))
         try Task.checkCancellation()
+        await ImageProcessingContext.report(.analyzingRedaction)
+        let measurement = ProcessingMeasurement("redaction.analysis")
+        defer { measurement.finish(count: texts.count) }
         let size = CGSize(width: CGFloat(image.pixelWidth), height: CGFloat(image.pixelHeight))
         // enumerated 同时给出原数组下标和值，类似 Java 索引循环；后续标签匹配用此下标找回原 OCR 区域。
         let layout = texts.enumerated().map { index, region in

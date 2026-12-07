@@ -17,10 +17,10 @@ public enum ScreenshotToolShortcutAction: String, CaseIterable, Codable, Sendabl
     case pen
     case text
     case step
-    case translation
     case ocr
-    case colorPicker
+    case translation
     case redaction
+    case colorPicker
     case pin
     case undo
     case redo
@@ -61,10 +61,10 @@ public enum ScreenshotToolShortcutAction: String, CaseIterable, Codable, Sendabl
         case .pen: HotKeyDescriptor(keyCode: 20, modifiers: []) // 3
         case .text: HotKeyDescriptor(keyCode: 21, modifiers: []) // 4
         case .step: HotKeyDescriptor(keyCode: 23, modifiers: []) // 5
-        case .translation: HotKeyDescriptor(keyCode: 22, modifiers: []) // 6
-        case .ocr: HotKeyDescriptor(keyCode: 26, modifiers: []) // 7
-        case .colorPicker: HotKeyDescriptor(keyCode: 28, modifiers: []) // 8
-        case .redaction: HotKeyDescriptor(keyCode: 25, modifiers: []) // 9
+        case .ocr: HotKeyDescriptor(keyCode: 22, modifiers: []) // 6
+        case .translation: HotKeyDescriptor(keyCode: 26, modifiers: []) // 7
+        case .redaction: HotKeyDescriptor(keyCode: 28, modifiers: []) // 8
+        case .colorPicker: HotKeyDescriptor(keyCode: 25, modifiers: []) // 9
         case .pin: HotKeyDescriptor(keyCode: 29, modifiers: []) // 0
         case .undo: HotKeyDescriptor(keyCode: 6, modifiers: [.command])
         case .redo: HotKeyDescriptor(keyCode: 6, modifiers: [.command, .shift])

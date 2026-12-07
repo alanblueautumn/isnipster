@@ -52,9 +52,12 @@ final class ClipboardFocusCoordinator {
 
     func remember(excluding panel: NSWindow?) {
         clearLocal()
-        if NSApp.isActive, let window = NSApp.keyWindow, window !== panel, window.isVisible {
+        // 只有可编辑文本框才是有效的本应用粘贴目标，普通设置窗口不应遮蔽外部目标。
+        if NSApp.isActive, let window = NSApp.keyWindow, window !== panel, window.isVisible,
+           let text = window.firstResponder as? NSTextView,
+           text.window === window, text.isEditable {
             self.window = window
-            responder = window.firstResponder
+            responder = text
             application = nil
         } else if let current = NSWorkspace.shared.frontmostApplication,
                   current.processIdentifier != ProcessInfo.processInfo.processIdentifier {

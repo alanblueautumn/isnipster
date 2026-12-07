@@ -1973,23 +1973,6 @@
         }
       }
     },
-    "启用无障碍访问" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable Accessibility Access"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用无障碍访问"
-          }
-        }
-      }
-    },
     "启用有道、Google 或 DeepL 后，原文会发送到对应第三方服务；网页接口可能随服务方调整而失效。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4217,19 +4200,19 @@
         }
       }
     },
-    "点击“授权”后，请在 macOS 系统询问窗口中进入辅助功能设置。" : {
+    "点击“授权”申请辅助功能权限，用于将内容粘贴到其他应用；请按系统提示开启权限。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Click Authorize, then open Accessibility settings from the macOS system prompt."
+            "value" : "Click Authorize to request Accessibility permission for pasting into other apps, then follow the system prompts to enable access."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点击“授权”后，请在 macOS 系统询问窗口中进入辅助功能设置。"
+            "value" : "点击“授权”申请辅助功能权限，用于将内容粘贴到其他应用；请按系统提示开启权限。"
           }
         }
       }
@@ -4268,19 +4251,19 @@
         }
       }
     },
-    "现在不方便手动粘贴？启用无障碍访问后，iSnipster 可将所选内容直接粘贴到目标应用；也可以仅复制到剪切板。" : {
+    "现在不方便手动粘贴？允许设备控制与数据访问后，iSnipster 可将所选内容直接粘贴到目标应用；也可以仅复制到剪切板。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Is pasting manually inconvenient right now? Enable Accessibility access to paste selected content directly into the destination app, or just copy it to the clipboard."
+            "value" : "Is pasting manually inconvenient right now? Allow Device Control and Data Access to paste selected content directly into the destination app, or just copy it to the clipboard."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在不方便手动粘贴？启用无障碍访问后，iSnipster 可将所选内容直接粘贴到目标应用；也可以仅复制到剪切板。"
+            "value" : "现在不方便手动粘贴？允许设备控制与数据访问后，iSnipster 可将所选内容直接粘贴到目标应用；也可以仅复制到剪切板。"
           }
         }
       }
@@ -4332,6 +4315,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登录后自动启动 iSnipster，并保持在菜单栏运行"
+          }
+        }
+      }
+    },
+    "无法确定粘贴目标，内容已复制，可手动粘贴。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The paste destination could not be determined. The content is copied and can be pasted manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确定粘贴目标，内容已复制，可手动粘贴。"
           }
         }
       }
@@ -4557,6 +4557,23 @@
         }
       }
     },
+    "已获得辅助功能权限，可将内容粘贴到其他应用。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility permission is granted. Content can be pasted into other apps."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已获得辅助功能权限，可将内容粘贴到其他应用。"
+          }
+        }
+      }
+    },
     "系统已授予自动粘贴所需的授权。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4757,6 +4774,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自定义 iSnipster 的全局快捷键"
+          }
+        }
+      }
+    },
+    "设备控制与数据访问" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device Control and Data Access"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制与数据访问"
+          }
+        }
+      }
+    },
+    "设备控制与数据访问授权" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device Control and Data Access Authorization"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制与数据访问授权"
           }
         }
       }

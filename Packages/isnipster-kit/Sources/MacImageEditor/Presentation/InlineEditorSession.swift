@@ -57,6 +57,7 @@ final class InlineEditorSession {
     /// 每张截图最多自动扫描一次；扫描后仍保持打码工具，可继续手工拖框。
     var hasRequestedAutomaticRedaction = false
     var operationState: EditorOperationState = .idle
+    var processingProgress: ImageProcessingProgress?
     var isProcessing: Bool { operationState != .idle }
     /// 翻译参数仅属于本次截图，不修改全局设置；点击主工具时按这些参数立即翻译。
     var showsTranslationOptions = false
@@ -65,7 +66,20 @@ final class InlineEditorSession {
     /// 智能打码允许用户边等待边补框；OCR 复制和图片翻译则保持画布只读。
     var allowsCanvasEditingWhileProcessing: Bool { operationState.allowsCanvasEditing }
     /// 长任务的选区中央反馈；nil 时完全不创建覆盖视图，也不占用鼠标事件。
-    var centeredProgressMessage: String? { operationState.progressMessage }
+    var centeredProgressMessage: String? {
+        guard operationState.requestID != nil else { return nil }
+        switch processingProgress {
+        case .preparingImage: return AppText.text("正在准备图片…")
+        case .recognizingText: return AppText.text("正在识别文字…")
+        case .locatingCharacters: return AppText.text("正在定位文字…")
+        case .analyzingRedaction: return AppText.text("正在分析敏感信息…")
+        case .preparingLanguages: return AppText.text("正在准备翻译语言…")
+        case let .translating(completed, total):
+            return AppText.format("正在翻译 %d / %d…", completed, total)
+        case .renderingImage: return AppText.text("正在生成图片…")
+        case nil: return operationState.progressMessage
+        }
+    }
     var errorMessage: String?
     var ocrCharacters: [OCRInteractionCharacter] = []
     /// OCR 字符已经按阅读顺序存放，连续文本选择只需要保存首尾索引。

@@ -77,38 +77,24 @@ struct MenuBarContentView: View {
     }
 }
 
-/// 使用系统 Liquid Glass 绘制菜单表面，并为旧版 macOS 提供原生材质降级。
+/// 使用系统 Liquid Glass 绘制菜单表面。
 private struct MenuBarGlassSurface: ViewModifier {
     private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
     private let surfaceTint = Color(nsColor: .windowBackgroundColor).opacity(0.32)
 
-    // @ViewBuilder 是结果构建器：把闭包内的多个 View 和条件分支组合成一个静态类型的视图结果。
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
-            content
-                // background 画在当前内容后面；它位于哪一个 frame/padding 之后，会决定背景所覆盖的尺寸。
-                .background(surfaceTint, in: shape)
-                .glassEffect(.regular, in: shape)
-                // overlay 在当前内容上层附加视图；纯装饰层可用 allowsHitTesting(false) 避免拦截底层交互。
-                .overlay {
-                    shape
-                        .stroke(Color.primary.opacity(0.10), lineWidth: 0.6)
-                        // 只控制是否参与交互命中，不改变绘制或布局；适合让进度提示、装饰边框透传鼠标。
-                        .allowsHitTesting(false)
-                }
-                .shadow(color: .black.opacity(0.20), radius: 4, x: 0, y: 2)
-        } else {
-            content
-                .background(.thinMaterial, in: shape)
-                .background(surfaceTint, in: shape)
-                .overlay {
-                    shape
-                        .stroke(Color.white.opacity(0.24), lineWidth: 0.7)
-                        .allowsHitTesting(false)
-                }
-                .shadow(color: .black.opacity(0.20), radius: 4, x: 0, y: 2)
-        }
+        content
+            // background 画在当前内容后面；它位于哪一个 frame/padding 之后，会决定背景所覆盖的尺寸。
+            .background(surfaceTint, in: shape)
+            .glassEffect(.regular, in: shape)
+            // overlay 在当前内容上层附加视图；纯装饰层可用 allowsHitTesting(false) 避免拦截底层交互。
+            .overlay {
+                shape
+                    .stroke(Color.primary.opacity(0.10), lineWidth: 0.6)
+                    // 只控制是否参与交互命中，不改变绘制或布局；适合让进度提示、装饰边框透传鼠标。
+                    .allowsHitTesting(false)
+            }
+            .shadow(color: .black.opacity(0.20), radius: 4, x: 0, y: 2)
     }
 }
 

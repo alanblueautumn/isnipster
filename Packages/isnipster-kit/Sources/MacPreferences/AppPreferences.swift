@@ -67,6 +67,7 @@ public enum AppPreferences {
         public static let screenshotTarget = AppPreferenceKey<String>("isnipster.screenshotTranslationFallbackTarget", defaultValue: TranslationLanguage.defaultScreenshotLanguages.targetLanguage)
         public static let screenshotTimeoutSeconds = AppPreferenceKey<Int>("isnipster.screenshotTranslationTimeoutSeconds", defaultValue: 30)
         public static let screenshotTimeoutRange = 5...120
+        public static let recognitionMaximumDimension = AppPreferenceKey<Int>("isnipster.recognitionMaximumDimension", defaultValue: 2560)
         public static let providerOrderKey = "isnipster.textTranslationProviderOrder.v1"
         public static let enabledProvidersKey = "isnipster.textTranslationEnabledProviders.v1"
 

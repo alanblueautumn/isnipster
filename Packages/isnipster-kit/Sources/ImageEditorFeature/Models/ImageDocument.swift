@@ -20,6 +20,7 @@ import iSnipsterCore
 public final class ImageDocument: Identifiable {
     public let id: UUID
     public private(set) var original: RasterImage
+    public private(set) var contentVersion = UUID()
     public private(set) var operations: [ImageEditOperation] = []
     /// 快照共享不可变 CGImage；Array 使用 copy-on-write，不会在每一笔复制整张位图。
     /// 与 Vue 状态历史类似，撤销的单位是“文档状态”，因此翻译和清空也能统一撤销。
@@ -105,6 +106,7 @@ public final class ImageDocument: Identifiable {
         // Command 模式：提交时只追加轻量操作，最终导出才真正修改像素。
         recordUndoState()
         operations.append(operation)
+        contentVersion = UUID()
     }
 
     /// 文字拖动期间由视图保存轻量预览位置，只在 mouseUp 时替换一次操作并记录一次撤销。
@@ -124,6 +126,7 @@ public final class ImageDocument: Identifiable {
             color: color,
             fontSize: fontSize
         )
+        contentVersion = UUID()
         return true
     }
 
@@ -161,6 +164,7 @@ public final class ImageDocument: Identifiable {
     private func restore(_ state: ImageDocumentSnapshot) {
         original = state.original
         operations = state.operations
+        contentVersion = state.contentVersion
     }
 
     /// 新操作产生分叉后清空 redo；最多保留 100 步，并限制旧基底图为 3 张。
@@ -230,6 +234,7 @@ public final class ImageDocument: Identifiable {
         }
         original = image
         operations.removeAll(keepingCapacity: false)
+        contentVersion = UUID()
     }
 
     /// 步骤编号从当前有效操作推导，不额外维护容易与 undo/redo 失步的计数器。
@@ -252,10 +257,12 @@ public protocol ImageRendering: Sendable {
 public struct ImageDocumentSnapshot: Sendable {
     public let original: RasterImage
     public let operations: [ImageEditOperation]
+    public let contentVersion: UUID
 
-    public init(original: RasterImage, operations: [ImageEditOperation]) {
+    public init(original: RasterImage, operations: [ImageEditOperation], contentVersion: UUID = UUID()) {
         self.original = original
         self.operations = operations
+        self.contentVersion = contentVersion
     }
 }
 
@@ -263,6 +270,6 @@ public struct ImageDocumentSnapshot: Sendable {
 // 此处给具体 final class 添加便利方法；协议扩展的派发规则还取决于方法是否为协议要求。
 public extension ImageDocument {
     func snapshot() -> ImageDocumentSnapshot {
-        ImageDocumentSnapshot(original: original, operations: operations)
+        ImageDocumentSnapshot(original: original, operations: operations, contentVersion: contentVersion)
     }
 }

@@ -69,42 +69,44 @@ struct ScreenshotToolbarView: View {
             toolButton(.pen)
             toolButton(.text)
             toolButton(.step)
-            commandButton(
-                AppText.text(.screenshotTranslation),
-                icon: .translation,
-                shortcutAction: .translation,
-                isSelected: session.showsTranslationOptions,
-                action: { onAction(.translation) }
-            )
         }
     }
 
     private var recognitionTools: some View {
         HStack(spacing: toolSpacing) {
             ocrButton
-            toolButton(.colorPicker)
+            commandButton(
+                AppText.text(.screenshotTranslation),
+                icon: "translate",
+                shortcutAction: .translation,
+                isSelected: session.showsTranslationOptions,
+                action: { onAction(.translation) }
+            )
             redactionButton
+            toolButton(.colorPicker)
         }
     }
 
     private var completionTools: some View {
         HStack(spacing: toolSpacing) {
-            actionButton(AppText.text(.pin), icon: .pin, shortcutAction: .pin, action: { onAction(.pin) })
-            actionButton(AppText.text(.undo), icon: .undo, shortcutAction: .undo, action: { onAction(.undo) })
-            actionButton(AppText.text(.redo), icon: .redo, shortcutAction: .redo, action: { onAction(.redo) })
+            actionButton(AppText.text(.pin), icon: "pin", shortcutAction: .pin, action: { onAction(.pin) })
+            actionButton(AppText.text(.undo), icon: "arrow.uturn.backward", shortcutAction: .undo, action: { onAction(.undo) })
+            actionButton(AppText.text(.redo), icon: "arrow.uturn.forward", shortcutAction: .redo, action: { onAction(.redo) })
             actionButton(
                 AppText.text(.copyFile),
-                icon: .save,
+                icon: "doc.on.doc",
                 shortcutAction: .copyFile,
                 action: { onAction(.copyFile) }
             )
-            actionButton(AppText.text(.cancel), icon: .cancel, shortcutAction: .cancel, action: { onAction(.cancel) })
+            actionButton(AppText.text(.cancel), icon: "xmark", shortcutAction: .cancel, action: { onAction(.cancel) })
 
             Button { onAction(.copy) } label: {
-                ScreenshotToolbarIcon(.confirm)
+                ScreenshotToolbarIcon(systemName: "checkmark")
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 7))
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle())
-                    .foregroundStyle(Color.primary)
             }
             .buttonStyle(.plain)
             // 为 VoiceOver 提供语义标签；只有图标时尤其需要，不能只靠鼠标悬停提示表达动作。
@@ -127,7 +129,15 @@ struct ScreenshotToolbarView: View {
         return Button {
             onAction(.selectTool(tool))
         } label: {
-            ScreenshotToolbarIcon(toolbarSymbol(for: tool))
+            Group {
+                if tool == .text {
+                    Text(verbatim: "T")
+                        .font(.system(size: 20, weight: .semibold, design: .serif))
+                        .accessibilityHidden(true)
+                } else {
+                    ScreenshotToolbarIcon(systemName: tool.systemImage)
+                }
+            }
                 .foregroundStyle(tint)
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())
@@ -151,13 +161,13 @@ struct ScreenshotToolbarView: View {
 
     private func commandButton(
         _ title: String,
-        icon: ScreenshotToolbarIcon.Symbol,
+        icon: String,
         shortcutAction: ScreenshotToolShortcutAction? = nil,
         isSelected: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            ScreenshotToolbarIcon(icon)
+            ScreenshotToolbarIcon(systemName: icon)
                 .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())
@@ -183,7 +193,7 @@ struct ScreenshotToolbarView: View {
         return Button {
             onAction(.smartRedaction)
         } label: {
-            ScreenshotToolbarIcon(.redaction)
+            ScreenshotRedactionIcon()
                 .foregroundStyle(tint)
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())
@@ -206,7 +216,7 @@ struct ScreenshotToolbarView: View {
     private var ocrButton: some View {
         let isSelected = session.isOCRMode
         return Button { onAction(.ocr) } label: {
-            ScreenshotToolbarIcon(.ocr)
+            ScreenshotToolbarIcon(systemName: "text.viewfinder")
                 .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())
@@ -236,19 +246,6 @@ struct ScreenshotToolbarView: View {
         }
     }
 
-    /// 把工具语义映射到 Lucide 图标枚举，资源命名集中在 ScreenshotToolbarIcon。
-    private func toolbarSymbol(for tool: EditorTool) -> ScreenshotToolbarIcon.Symbol {
-        switch tool {
-        case .rectangle: .rectangle
-        case .arrow: .arrow
-        case .pen: .pen
-        case .text: .text
-        case .step: .step
-        case .colorPicker: .colorPicker
-        case .redaction: .redaction
-        }
-    }
-
     /// 把动作说明与当前配置的键位组合为悬停提示，不硬编码另一套快捷键默认值。
     private func shortcutHelp(
         _ action: ScreenshotToolShortcutAction?,
@@ -261,12 +258,12 @@ struct ScreenshotToolbarView: View {
 
     private func actionButton(
         _ title: String,
-        icon: ScreenshotToolbarIcon.Symbol,
+        icon: String,
         shortcutAction: ScreenshotToolShortcutAction,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            ScreenshotToolbarIcon(icon)
+            ScreenshotToolbarIcon(systemName: icon)
                 .foregroundStyle(Color.primary)
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())

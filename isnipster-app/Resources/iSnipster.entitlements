@@ -5,11 +5,10 @@ Xcode 的 CODE_SIGN_ENTITLEMENTS 指向这里；更改能力需要重新签名�
 官方参考：https://developer.apple.com/documentation/bundleresources/entitlements -->
 <plist version="1.0">
 <dict>
-	<!-- 启用 App Sandbox，限制文件与系统资源访问；不是屏幕录制授权开关。 -->
+	<!-- 启用 App Sandbox；辅助功能和录屏仍须通过系统 TCC 单独授权。 -->
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
-	<!-- 辅助功能授权 API 需要连接系统提示服务，否则会被沙盒拦截，无法登记到授权列表。
-	     这里只允许提示服务通信，不授予辅助功能权限；仍需用户在系统设置中确认。 -->
+	<!-- 允许系统辅助功能 API 连接授权提示服务；此例外不授予辅助功能权限。 -->
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>com.apple.universalaccessAuthWarn</string>

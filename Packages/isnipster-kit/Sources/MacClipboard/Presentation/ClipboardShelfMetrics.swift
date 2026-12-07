@@ -16,10 +16,6 @@ enum ClipboardShelfMetrics {
     }
 
     static func font(_ base: Font) -> Font {
-        if #available(macOS 26.0, *) {
-            base.scaled(by: scale)
-        } else {
-            base
-        }
+        base.scaled(by: scale)
     }
 }

@@ -38,7 +38,24 @@ public struct OCRTextRegion: Sendable, Equatable {
     }
 }
 
+public struct TextRecognitionOptions: Sendable, Hashable {
+    public let languages: [String]
+    /// 0 表示原图精细识别；只缩小识别输入，不改变输出图片分辨率。
+    public let maximumDimension: Int
+    public let includesCharacters: Bool
+
+    public init(languages: [String] = ["zh-Hans", "en-US"], maximumDimension: Int = 2_560,
+                includesCharacters: Bool = true) {
+        var ordered: [String] = []
+        for language in languages where !ordered.contains(language) { ordered.append(language) }
+        self.languages = ordered
+        self.maximumDimension = max(0, maximumDimension)
+        self.includesCharacters = includesCharacters
+    }
+}
+
 public protocol TextRecognizing: Sendable {
-    func recognize(image: RasterImage, languages: [String]) async throws -> [OCRTextRegion]
+    func recognize(image: RasterImage, options: TextRecognitionOptions) async throws -> [OCRTextRegion]
+    func clearCache(sessionID: UUID) async
 }
 

@@ -1,98 +1,153 @@
+import Foundation
 import MacShared
 import RecognitionFeature
-// 阅读路线
-// 创建 VNRecognizeTextRequest → VNImageRequestHandler 同步执行 → 转成项目 OCR DTO。
-// 字符范围使用 Swift String.Index；缺少精确字框时记录估算标记，打码层据此决定能否局部遮盖。
-// 官方参考（Vision 文字识别）：https://developer.apple.com/documentation/vision/recognizing-text-in-images
-
-import Foundation
 import iSnipsterCore
 import Vision
 
-// Vision 是 Apple 的本地视觉框架，OCR 输出文字与归一化矩形。
-// perform 是同步耗时调用，放在独立 actor 执行；取消外层 Task 不会强制中断该系统调用。
-
-/// Vision OCR 在本机执行。actor 保证同一实例不会并发复用 Vision request 状态。
-///
-/// Java 对照：actor 类似串行 mailbox 的 Service，但不固定绑定某一条线程；调用 recognize 需要 await，
-/// 但同步的 `handler.perform` 会在该 actor 的执行域中完成，不会并发污染 request。
+/// Vision、缩图及字符定位都在独立 actor 内执行。缓存只属于截图会话。
 public actor VisionTextRecognizer: TextRecognizing {
+    private struct CacheKey: Hashable {
+        let sessionID: UUID
+        let imageID: UUID
+        let languages: [String]
+        let maximumDimension: Int
+    }
+
+    private struct CacheEntry {
+        let key: CacheKey
+        let observations: [VNRecognizedTextObservation]
+        var characters: [OCRTextRegion]?
+    }
+
+    /// cancel 必须能从 actor 外到达正在执行的同步 perform，不能排到它后面。
+    /// Vision 支持取消进行中的 request；这里不从取消回调读取 results 或修改配置。
+    private final class RequestCancellation: @unchecked Sendable {
+        let request: VNRecognizeTextRequest
+        init(_ request: VNRecognizeTextRequest) { self.request = request }
+        func cancel() { request.cancel() }
+    }
+
+    private var cache: [CacheEntry] = []
     public init() {}
 
-    public func recognize(image: RasterImage, languages: [String]) async throws -> [OCRTextRegion] {
-        // Request 是一次性命令对象：配置识别策略 -> Handler 执行 -> 从 results 读结果。
-        // VNRecognizeTextRequest 是 Vision 的可配置一次性任务；它不是网络请求，默认在设备本机运行。
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = true
-        request.automaticallyDetectsLanguage = true
-        request.recognitionLanguages = languages
+    public func clearCache(sessionID: UUID) {
+        cache.removeAll { $0.key.sessionID == sessionID }
+    }
 
-        do {
-            // VNImageRequestHandler 把 CGImage 适配给 Vision。`perform` 是同步 API，故整个识别器放在 actor 内隔离。
-            let handler = VNImageRequestHandler(cgImage: image.cgImage, options: [:])
-            try handler.perform([request])
-        } catch {
-            throw AppFailure.operationFailed(AppText.format("OCR 识别失败：%@", error.localizedDescription))
+    public func recognize(image: RasterImage, options: TextRecognitionOptions) async throws -> [OCRTextRegion] {
+        try ImageProcessingContext.checkCancellation()
+        let key = ImageProcessingContext.current.map {
+            CacheKey(sessionID: $0.sessionID, imageID: image.id, languages: options.languages,
+                     maximumDimension: options.maximumDimension)
         }
+        var entry = key.flatMap { key in cache.first { $0.key == key } }
+        let measurement = ProcessingMeasurement("ocr.recognition")
+        let cached = entry != nil
+        await ImageProcessingContext.report(.recognizingText)
 
-        // `?? []` 是 nil 合并运算符；compactMap 同时完成 DTO 转换和无效结果过滤。
-        return (request.results ?? []).compactMap { observation in
+        let observations: [VNRecognizedTextObservation]
+        if let entry {
+            observations = entry.observations
+        } else {
+            try ImageProcessingContext.checkCancellation()
+            let preparation = ProcessingMeasurement("ocr.prepare")
+            let input = try Self.downsample(image, maximumDimension: options.maximumDimension)
+            preparation.finish(width: input.width, height: input.height)
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = true
+            request.automaticallyDetectsLanguage = options.languages.isEmpty
+            if !options.languages.isEmpty { request.recognitionLanguages = options.languages }
+            let cancellation = RequestCancellation(request)
+            do {
+                try await withTaskCancellationHandler {
+                    try ImageProcessingContext.checkCancellation()
+                    let handler = VNImageRequestHandler(cgImage: input, options: [:])
+                    try handler.perform([request])
+                    try ImageProcessingContext.checkCancellation()
+                } onCancel: {
+                    cancellation.cancel()
+                }
+            } catch {
+                try ImageProcessingContext.checkCancellation()
+                throw AppFailure.operationFailed(AppText.format("OCR 识别失败：%@", error.localizedDescription))
+            }
+            observations = request.results ?? []
+            if let key { entry = CacheEntry(key: key, observations: observations) }
+        }
+        measurement.finish(width: image.pixelWidth, height: image.pixelHeight,
+                           count: observations.count, cached: cached)
+        try ImageProcessingContext.checkCancellation()
+
+        let regions: [OCRTextRegion]
+        if options.includesCharacters, let characters = entry?.characters {
+            regions = characters
+        } else {
+            if options.includesCharacters { await ImageProcessingContext.report(.locatingCharacters) }
+            let geometry = ProcessingMeasurement("ocr.geometry")
+            regions = try Self.regions(from: observations, includesCharacters: options.includesCharacters)
+            geometry.finish(count: regions.reduce(0) { $0 + $1.characters.count })
+            if options.includesCharacters { entry?.characters = regions }
+        }
+        try ImageProcessingContext.checkCancellation()
+        // 限制缓存体积；关闭会话后由调用者显式清理，原图不保存在识别器中。
+        if let entry, regions.reduce(0, { $0 + $1.text.utf8.count }) <= 128_000 {
+            cache.removeAll { $0.key == entry.key }
+            cache.append(entry)
+            if cache.count > 4 { cache.removeFirst(cache.count - 4) }
+        }
+        return regions
+    }
+
+    private static func regions(from observations: [VNRecognizedTextObservation],
+                                includesCharacters: Bool) throws -> [OCRTextRegion] {
+        try observations.compactMap { observation in
+            try ImageProcessingContext.checkCancellation()
             guard let candidate = observation.topCandidates(1).first else { return nil }
             let text = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty, candidate.confidence >= 0.25 else { return nil }
-            let characterRanges = Self.characterRanges(
-                in: candidate.string,
-                trimmedText: text
-            )
-            // Vision 的 normalized boundingBox 取值是 0...1 且原点在左下；渲染到 AppKit/CGImage 前需要调用方转换坐标。
-            let fallbackRect = observation.boundingBox
-            let characterCount = max(characterRanges.count, 1)
-            let characters = characterRanges.enumerated().map { offset, element in
-                let normalizedRect: CGRect
-                let hasPreciseBounds: Bool
-                if let characterBox = try? candidate.boundingBox(for: element.range) {
-                    normalizedRect = characterBox.boundingBox
-                    hasPreciseBounds = true
-                } else {
-                    hasPreciseBounds = false
-                    let width = fallbackRect.width / CGFloat(characterCount)
-                    normalizedRect = CGRect(
-                        x: fallbackRect.minX + CGFloat(offset) * width,
-                        y: fallbackRect.minY,
-                        width: width,
-                        height: fallbackRect.height
+            var characters: [OCRCharacterRegion] = []
+            if includesCharacters, let range = candidate.string.range(of: text) {
+                let count = max(text.count, 1)
+                var index = range.lowerBound
+                var offset = 0
+                while index < range.upperBound {
+                    if offset.isMultiple(of: 64) { try ImageProcessingContext.checkCancellation() }
+                    let next = candidate.string.index(after: index)
+                    let characterRange = index..<next
+                    let precise = try? candidate.boundingBox(for: characterRange)
+                    let fallback = observation.boundingBox
+                    let width = fallback.width / CGFloat(count)
+                    let rect = precise?.boundingBox ?? CGRect(
+                        x: fallback.minX + CGFloat(offset) * width, y: fallback.minY,
+                        width: width, height: fallback.height
                     )
+                    characters.append(OCRCharacterRegion(text: String(candidate.string[characterRange]),
+                        normalizedRect: rect, hasPreciseBounds: precise != nil))
+                    offset += 1
+                    index = next
                 }
-                return OCRCharacterRegion(
-                    text: element.text,
-                    normalizedRect: normalizedRect,
-                    hasPreciseBounds: hasPreciseBounds
-                )
             }
-            return OCRTextRegion(
-                text: text,
-                confidence: candidate.confidence,
-                normalizedRect: observation.boundingBox,
-                characters: characters
-            )
+            return OCRTextRegion(text: text, confidence: candidate.confidence,
+                                 normalizedRect: observation.boundingBox, characters: characters)
         }
     }
 
-    // nonisolated 表示不读取 actor 实例状态，纯字符串运算无需切入 actor；不等于创建后台线程。
-    private nonisolated static func characterRanges(
-        in source: String,
-        trimmedText: String
-    ) -> [(text: String, range: Range<String.Index>)] {
-        guard let trimmedRange = source.range(of: trimmedText) else { return [] }
-        var result: [(text: String, range: Range<String.Index>)] = []
-        var index = trimmedRange.lowerBound
-        while index < trimmedRange.upperBound {
-            let next = source.index(after: index)
-            let range = index..<next
-            result.append((String(source[range]), range))
-            index = next
-        }
-        return result
+    private static func downsample(_ image: RasterImage, maximumDimension: Int) throws -> CGImage {
+        let source = image.cgImage
+        let longestSide = max(source.width, source.height)
+        guard maximumDimension > 0, longestSide > maximumDimension else { return source }
+        try ImageProcessingContext.checkCancellation()
+        let scale = CGFloat(maximumDimension) / CGFloat(longestSide)
+        let width = max(1, Int((CGFloat(source.width) * scale).rounded()))
+        let height = max(1, Int((CGFloat(source.height) * scale).rounded()))
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: width, height: height,
+                  bitsPerComponent: 8, bytesPerRow: width * 4, space: colorSpace,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return source }
+        context.interpolationQuality = .high
+        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+        try ImageProcessingContext.checkCancellation()
+        return context.makeImage() ?? source
     }
 }

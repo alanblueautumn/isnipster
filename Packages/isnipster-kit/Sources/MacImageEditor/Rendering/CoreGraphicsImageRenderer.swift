@@ -23,6 +23,8 @@ public actor CoreGraphicsImageRenderer: ImageRendering {
 
     /// 输出缓冲与原图分离，先画基底再重放标注；因此导出不会破坏撤销历史共享的 CGImage。
     public func render(document: ImageDocumentSnapshot) async throws -> RasterImage {
+        try ImageProcessingContext.checkCancellation()
+        guard !document.operations.isEmpty else { return document.original }
         let source = document.original.cgImage
         guard let context = Self.makeBitmapContext(width: source.width, height: source.height) else {
             throw AppFailure.operationFailed(AppText.text("无法创建图片渲染缓冲区"))
@@ -33,6 +35,7 @@ public actor CoreGraphicsImageRenderer: ImageRendering {
         // 编辑器保存的是命令列表，导出时按顺序重放；后面的操作自然覆盖前面的操作。
         let removedRedactionIDs = ImageEditOperation.removedRedactionIDs(in: document.operations)
         for operation in document.operations {
+            try ImageProcessingContext.checkCancellation()
             try draw(
                 operation: operation,
                 in: context,
@@ -55,6 +58,7 @@ public actor CoreGraphicsImageRenderer: ImageRendering {
         source: CGImage,
         removedRedactionIDs: Set<UUID>
     ) throws {
+        try ImageProcessingContext.checkCancellation()
         switch operation {
         case let .shape(_, rect, style, isFilled, shape):
             drawFlipped(in: context, height: CGFloat(source.height)) { ctx in

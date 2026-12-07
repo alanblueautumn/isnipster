@@ -61,10 +61,10 @@ extension SettingsView {
                     }
                     toggleRow(AppText.text(.removeDuplicates), binding: $removesDuplicates)
                     SettingsRow(
-                        AppText.text("粘贴到当前光标"),
+                        AppText.text("设备控制与数据访问授权"),
                         detail: AppText.text(isDirectPasteAuthorized
-                            ? "系统已授予自动粘贴所需的授权。"
-                            : "点击“授权”后，请在 macOS 系统询问窗口中进入辅助功能设置。")
+                            ? "已获得辅助功能权限，可将内容粘贴到其他应用。"
+                            : "点击“授权”申请辅助功能权限，用于将内容粘贴到其他应用；请按系统提示开启权限。")
                     ) {
                         if isDirectPasteAuthorized {
                             Label(AppText.text("已允许"), systemImage: "checkmark.circle.fill")

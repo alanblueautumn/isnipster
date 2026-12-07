@@ -16,11 +16,8 @@ final class PinImageView: NSImageView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        // Bundle.module 定位 SwiftPM 资源；复制图片后再改尺寸与模板属性，避免修改共享资源对象。
-        let closeImage = AppResources.image(named: "lucide-x")
-        closeImage?.size = NSSize(width: 14, height: 14)
-        closeImage?.isTemplate = true
-        closeButton.image = closeImage
+        closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)
+        closeButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
         closeButton.imagePosition = .imageOnly
         closeButton.setButtonType(.momentaryPushIn)
         closeButton.isBordered = false

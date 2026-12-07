@@ -130,6 +130,7 @@ struct SettingsView: View {
     @AppStorage(AppPreferences.Clipboard.recordsClipboardColors.name) var recordsClipboardColors = AppPreferences.Clipboard.recordsClipboardColors.defaultValue
     @AppStorage(AppPreferences.Clipboard.removesDuplicates.name) var removesDuplicates = AppPreferences.Clipboard.removesDuplicates.defaultValue
     @AppStorage(AppPreferences.Translation.screenshotTimeoutSeconds.name) var screenshotTranslationTimeoutSeconds = AppPreferences.Translation.screenshotTimeoutSeconds.defaultValue
+    @AppStorage(AppPreferences.Translation.recognitionMaximumDimension.name) var recognitionMaximumDimension = AppPreferences.Translation.recognitionMaximumDimension.defaultValue
     @AppStorage(AppPreferences.Clipboard.suppressesDirectPastePermissionPrompt.name)
     var suppressesDirectPastePermissionPrompt = false
     @AppStorage(AppUILanguage.userDefaultsKey) private var appLanguageRawValue = AppUILanguage.system.rawValue

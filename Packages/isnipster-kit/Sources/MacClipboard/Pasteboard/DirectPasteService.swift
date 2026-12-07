@@ -25,7 +25,10 @@ final class DirectPasteService {
     func sendPasteShortcut(to application: NSRunningApplication?, isCurrent: @escaping @MainActor () -> Bool) async throws {
         try Task.checkCancellation()
         guard isCurrent() else { throw CancellationError() }
-        guard let application, !application.isTerminated else {
+        guard let application else {
+            throw AppFailure.unavailable(AppText.text("无法确定粘贴目标，内容已复制，可手动粘贴。"))
+        }
+        guard !application.isTerminated else {
             throw AppFailure.unavailable(AppText.text("目标应用已关闭，内容已复制，可手动粘贴。"))
         }
 

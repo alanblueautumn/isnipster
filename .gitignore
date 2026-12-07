@@ -17,5 +17,8 @@ DerivedData/
 # Swift Package Manager build output
 .build/
 
+# Packaged application output
+/dist/
+
 .workbuddy
 .codex

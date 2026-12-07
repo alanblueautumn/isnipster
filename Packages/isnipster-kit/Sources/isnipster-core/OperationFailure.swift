@@ -51,6 +51,12 @@ public enum AppDiagnostics {
 
     private static let logger = Logger(subsystem: "com.isnipster", category: "operations")
 
+    public static func performance(stage: String, requestID: UUID?, milliseconds: Double,
+                                   width: Int, height: Int, count: Int, cached: Bool) {
+        let request = requestID?.uuidString ?? "none"
+        logger.info("stage=\(stage, privacy: .public) request=\(request, privacy: .public) ms=\(milliseconds) width=\(width) height=\(height) count=\(count) cached=\(cached)")
+    }
+
     public static func failure(_ error: any Error, stage: String, requestID: UUID? = nil) {
         guard !TaskCancellation.isCancellation(error) else { return }
         let failure = error as? OperationFailure

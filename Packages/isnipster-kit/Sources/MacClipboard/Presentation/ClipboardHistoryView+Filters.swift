@@ -267,37 +267,25 @@ extension ClipboardHistoryView {
         }
     }
 
-    // @ViewBuilder 是结果构建器：把闭包内的多个 View 和条件分支组合成一个静态类型的视图结果。
-    @ViewBuilder
     private func selectionIndicator(in namespace: Namespace.ID) -> some View {
-        if #available(macOS 26.0, *) {
-            ZStack {
-                Capsule()
-                    .fill(Color.blue.opacity(0.18))
-
-                Color.clear
-                    .glassEffect(Glass.regular, in: Capsule())
-                    .glassEffectID(
-                        "clipboard-filter-selection-glass",
-                        in: namespace
-                    )
-                    .glassEffectTransition(.matchedGeometry)
-            }
-            .matchedGeometryEffect(
-                id: "clipboard-filter-selection-geometry",
-                in: namespace
-            )
-            // 只控制是否参与交互命中，不改变绘制或布局；适合让进度提示、装饰边框透传鼠标。
-            .allowsHitTesting(false)
-        } else {
+        ZStack {
             Capsule()
                 .fill(Color.blue.opacity(0.18))
-                .matchedGeometryEffect(
-                    id: "clipboard-filter-selection-geometry",
+
+            Color.clear
+                .glassEffect(Glass.regular, in: Capsule())
+                .glassEffectID(
+                    "clipboard-filter-selection-glass",
                     in: namespace
                 )
-                .allowsHitTesting(false)
+                .glassEffectTransition(.matchedGeometry)
         }
+        .matchedGeometryEffect(
+            id: "clipboard-filter-selection-geometry",
+            in: namespace
+        )
+        // 只控制是否参与交互命中，不改变绘制或布局；适合让进度提示、装饰边框透传鼠标。
+        .allowsHitTesting(false)
     }
 
     private var categoryCreator: some View {

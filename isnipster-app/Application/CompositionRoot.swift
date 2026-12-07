@@ -75,7 +75,8 @@ final class CompositionRoot {
             clipboardWriter: clipboardWriter,
             overlays: overlayCoordinator,
             preferencesStore: editorPreferencesStore,
-            translationTimeout: { translationPreferences.load().screenshotTimeoutSeconds }
+            translationTimeout: { translationPreferences.load().screenshotTimeoutSeconds },
+            recognitionMaximumDimension: { translationPreferences.load().recognitionMaximumDimension }
         )
 
         // 文本翻译使用独立 TranslationSession，避免与截图编辑器里的图片翻译互相抢占配置。
